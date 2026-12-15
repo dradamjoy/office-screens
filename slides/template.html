@@ -10,18 +10,22 @@
   Content lives in content/shared.js and content/offices/<office>.js.
 -->
 <style>
+@font-face{font-family:'Playfair Display';font-weight:500 600;src:url(fonts/PlayfairDisplay.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-weight:400 700;src:url(fonts/SourceSans3.woff2) format('woff2')}
 :root{
-  --ink:#14231F;      /* deep evergreen: dark slides */
-  --ink-2:#1D312B;
-  --cream:#F6F0E6;    /* light slides */
-  --paper:#FFFDF8;
-  --sun:#E8A33D;      /* the one warm accent */
-  --sage:#9CBBA9;
-  --muted-d:#A9BAB2;  /* secondary text on dark */
-  --muted-l:#5D6B66;  /* secondary text on light */
-  --f-display:"Inter Display","Inter",ui-sans-serif,system-ui,sans-serif;
-  --f-body:"Inter",ui-sans-serif,system-ui,sans-serif;
-  --f-quote:"Charter","Bitstream Charter","Georgia",serif;
+  /* Joy Mental Health Group brand (choosejoymi.com) */
+  --ink:#2C3842;      /* dark slides */
+  --ink-2:#415667;    /* brand navy: cards on dark */
+  --cream:#F6EFE7;    /* light slides */
+  --paper:#FFFCF8;
+  --sun:#D9A88E;      /* terra, lifted for dark backgrounds */
+  --terra-d:#A15A35;  /* burnt terra for text on cream (AA) */
+  --sage:#C9D3D9;     /* initials circles */
+  --muted-d:#B9C4CB;
+  --muted-l:#5C6B74;
+  --f-display:"Playfair Display",Georgia,serif;
+  --f-body:"Source Sans 3","Inter",ui-sans-serif,system-ui,sans-serif;
+  --f-quote:"Playfair Display",Georgia,serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:#0b0f0e}
@@ -44,48 +48,48 @@ body.render .deck{gap:0;padding:0}
 .dark .foot{color:var(--muted-d)} .light .foot{color:var(--muted-l)}
 
 .eyebrow{font:650 34px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--sun)}
-.light .eyebrow{color:#B6711A}
-h1{font:700 150px/.98 var(--f-display);letter-spacing:-.035em;text-wrap:balance}
-h2{font:700 96px/1.02 var(--f-display);letter-spacing:-.03em;text-wrap:balance}
+.light .eyebrow{color:var(--terra-d)}
+h1{font:600 150px/1.02 var(--f-display);letter-spacing:-.02em;text-wrap:balance}
+h2{font:600 96px/1.08 var(--f-display);letter-spacing:-.015em;text-wrap:balance}
 .lede{font:400 48px/1.3 var(--f-body);text-wrap:pretty}
 
 /* Placeholders: [text in brackets] in the content files */
 .ph{text-decoration:underline dashed;text-decoration-color:var(--sun);text-decoration-thickness:4px;text-underline-offset:.18em}
 .draft{position:absolute;top:44px;right:56px;font:700 24px/1 var(--f-body);letter-spacing:.16em;padding:12px 18px;border-radius:8px;
   border:3px dashed var(--sun);color:var(--sun)}
-.light .draft{color:#B6711A;border-color:#B6711A}
+.light .draft{color:var(--terra-d);border-color:var(--terra-d)}
 
 /* Welcome */
-.welcome{display:grid;grid-template-columns:1fr 760px;gap:90px;align-items:center;flex:1}
-.welcome h1{margin:34px 0 40px;font-size:190px}
-.welcome h1 .office{display:block;color:var(--sun);font-size:120px;letter-spacing:-.03em;margin-top:16px}
+.welcome{display:grid;grid-template-columns:1fr 640px;gap:80px;align-items:center;flex:1}
+.welcome h1{margin:34px 0 44px;font-size:170px}
+.welcome h1 .office{display:block;color:var(--sun);font-size:76px;letter-spacing:-.01em;margin-top:22px;line-height:1.12}
 .card{background:var(--ink-2);border-radius:28px;padding:56px 60px}
-.card h3{font:650 30px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--sage);margin-bottom:34px}
+.card h3{font:650 30px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--sun);margin-bottom:34px}
 .hours{width:100%;border-collapse:collapse;font-size:40px}
-.hours td{padding:16px 0;white-space:nowrap;border-top:2px solid rgba(246,240,230,.12)}
+.hours td{padding:16px 0;white-space:nowrap;border-top:2px solid rgba(246,240,230,.18)}
 .hours tr:first-child td{border-top:0}
 .hours td:last-child{text-align:right;font-weight:600;padding-left:40px}
+.hnote{margin-top:30px;font-size:34px}
 .wifi{margin-top:44px;padding-top:36px;border-top:2px solid rgba(246,240,230,.12);font-size:36px;line-height:1.5}
 .wifi b{font-weight:650}
 
 /* Team */
-.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:70px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:60px}
 .team{display:grid;grid-template-columns:repeat(3,1fr);gap:56px 60px;flex:1;align-content:center}
-.team.n4{grid-template-columns:repeat(4,1fr)}
-.team.n2,.team.n1{grid-template-columns:repeat(2,1fr);max-width:1100px}
 .person{display:flex;align-items:center;gap:30px}
 .face{width:160px;height:160px;border-radius:50%;flex:none;background:var(--sage) center/cover no-repeat;
   display:grid;place-items:center;font:700 68px/1 var(--f-display);color:var(--ink);letter-spacing:-.02em}
-.team.n4 .person{flex-direction:column;text-align:center;gap:30px}
-.team.n4 .face{width:240px;height:240px}
-.person .nm{font:650 42px/1.1 var(--f-display);letter-spacing:-.015em}
+.team.v{grid-template-columns:repeat(var(--n),1fr);max-width:calc(var(--n) * 460px);gap:40px;width:100%;margin:0 auto;justify-items:center}
+.team.v .person{flex-direction:column;text-align:center;gap:30px}
+.team.v .face{width:260px;height:260px}
+.person .nm{font:600 44px/1.12 var(--f-display)}
 .person .rl{font:400 34px/1.25 var(--f-body);margin-top:10px}
 
 /* Services */
-.services{display:grid;grid-template-columns:repeat(3,1fr);gap:60px 70px;flex:1;align-content:center}
+.services{display:grid;grid-template-columns:repeat(3,1fr);gap:50px 70px;align-content:start}
 .svc{border-top:4px solid var(--sun);padding-top:34px}
 .svc .n{font:600 30px/1 var(--f-body);color:var(--sun);letter-spacing:.08em}
-.svc .t{font:700 52px/1.08 var(--f-display);letter-spacing:-.02em;margin:20px 0 16px}
+.svc .t{font:600 48px/1.1 var(--f-display);margin:18px 0 14px}
 .svc .l{font:400 34px/1.35 var(--f-body)}
 .svc-note{font-size:34px;margin-top:40px}
 
@@ -104,6 +108,15 @@ h2{font:700 96px/1.02 var(--f-display);letter-spacing:-.03em;text-wrap:balance}
 .ann h2{font-size:120px;margin:36px 0 44px;max-width:1450px}
 .ann .lede{max-width:1350px}
 
+/* Insurance */
+.plans{display:grid;grid-template-columns:repeat(2,1fr);gap:36px;margin-top:20px;flex:1;align-content:center}
+.plan{background:var(--paper);border:2px solid #E9E1D6;border-radius:24px;padding:46px 52px;font:600 52px/1.15 var(--f-display);color:var(--ink)}
+/* Crisis */
+.crisis{flex:1;display:flex;flex-direction:column;justify-content:center}
+.crisis h2{margin:28px 0 70px}
+.cl{display:flex;align-items:center;gap:60px;margin-bottom:44px}
+.cl .num{font:600 150px/1 var(--f-display);color:var(--sun);min-width:330px}
+.cl .what{font:400 52px/1.25 var(--f-body)}
 /* Review ask */
 .ask{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .ask h2{font-size:140px;margin:30px 0 40px}
@@ -156,42 +169,62 @@ h2{font:700 96px/1.02 var(--f-display);letter-spacing:-.03em;text-wrap:balance}
 
   var build = {
     welcome: function () {
-      var w = O.welcome || {};
-      var rows = (O.hours || []).map(function (r) { return '<tr><td>' + t(r[0]) + '</td><td>' + t(r[1]) + '</td></tr>'; }).join('');
-      var wifi = w.wifi ? '<div class="wifi"><span class="muted">Wi-Fi</span> <b>' + t(w.wifi.network) + '</b><br><span class="muted">Password</span> <b>' + t(w.wifi.password) + '</b></div>' : '';
+      var w = O.welcome || {}, S = window.SHARED;
+      var rows = (O.hours || S.hours || []).map(function (r) { return '<tr><td>' + t(r[0]) + '</td><td>' + t(r[1]) + '</td></tr>'; }).join('');
+      var note = S.hoursNote ? '<p class="hnote muted">' + t(S.hoursNote) + ' · ' + t(O.phone) + '</p>' : '';
       return [slide('welcome', 'dark',
         '<div class="welcome"><div>' +
-          '<div class="eyebrow">' + t(B.tagline) + '</div>' +
-          '<h1>' + t(w.headline || 'Welcome') + '<span class="office">' + t(B.name) + ' ' + t(O.name) + '</span></h1>' +
+          '<div class="eyebrow">' + t(B.name) + '</div>' +
+          '<h1>' + t(w.headline || 'Welcome') + '<span class="office">to our ' + t(O.name) + ' office</span></h1>' +
           '<p class="lede muted">' + t(w.message) + '</p>' +
-        '</div><div class="card"><h3>Office hours</h3><table class="hours">' + rows + '</table>' + wifi + '</div></div>')];
+        '</div><div class="card"><h3>Office hours</h3><table class="hours">' + rows + '</table>' + note + '</div></div>')];
     },
 
     team: function () {
       var people = O.team || [], out = [];
-      for (var i = 0; i < people.length; i += 6) {
-        var group = people.slice(i, i + 6), n = group.length;
-        var cls = n === 4 ? 'n4' : n <= 2 ? 'n' + n : '';
+      var pages = Math.ceil(people.length / 5), per = Math.ceil(people.length / pages);
+      for (var i = 0; i < people.length; i += per) {
+        var group = people.slice(i, i + per), n = group.length;
+        var vertical = true;
         var cards = group.map(function (p) {
+          var parts = String(p.name).split(/,\s*/), nm = parts.shift(), cred = parts.join(', ');
           var style = p.photo ? ' style="background-image:url(\'photos/' + encodeURI(p.photo) + '\')"' : '';
-          return '<div class="person"><div class="face"' + style + '>' + (p.photo ? '' : initials(p.name)) + '</div>' +
-            '<div><div class="nm">' + t(p.name) + '</div><div class="rl muted">' + t(p.role) + '</div></div></div>';
+          return '<div class="person"><div class="face"' + style + '>' + (p.photo ? '' : initials(nm)) + '</div>' +
+            '<div><div class="nm">' + t(nm) + '</div><div class="rl muted">' + (cred ? t(cred) + ' · ' : '') + t(p.role) + '</div></div></div>';
         }).join('');
+        var more = pages > 1 ? ' <span class="muted" style="font-weight:400">(' + (i / per + 1) + ' of ' + pages + ')</span>' : '';
         out.push(slide('team', 'light',
-          '<div class="head"><div><div class="eyebrow">Our ' + t(O.name) + ' team</div><h2 style="margin-top:28px">Glad you’re here</h2></div></div>' +
-          '<div class="team ' + cls + '">' + cards + '</div>'));
+          '<div class="head"><div><div class="eyebrow">Our ' + t(O.name) + ' team' + more + '</div><h2 style="margin-top:28px">Glad you’re here</h2></div></div>' +
+          '<div class="team' + (vertical ? ' v" style="--n:' + n : '') + '">' + cards + '</div>'));
       }
       return out;
     },
 
     services: function () {
-      var s = B.services || window.SHARED.services;
-      var items = (s.items || []).slice(0, 6).map(function (it, i) {
+      var s = window.SHARED.services, only = O.services;
+      var list = (s.items || []).filter(function (it) { return !only || only.indexOf(it.id) >= 0; }).slice(0, 6);
+      var items = list.map(function (it, i) {
         return '<div class="svc"><div class="n">0' + (i + 1) + '</div><div class="t">' + t(it.name) + '</div><div class="l muted">' + t(it.line) + '</div></div>';
       }).join('');
       return [slide('services', 'dark',
         '<div class="head"><div><div class="eyebrow">Services</div><h2 style="margin-top:28px">' + t(s.title) + '</h2></div></div>' +
-        '<div class="services">' + items + '</div>' + (s.note ? '<p class="svc-note muted">' + t(s.note) + '</p>' : ''))];
+        '<div class="services">' + items + '</div>' + (s.note && list.length <= 3 ? '<p class="svc-note muted">' + t(s.note) + '</p>' : ''))];
+    },
+
+    insurance: function () {
+      var s = window.SHARED.insurance; if (!s) return [];
+      return [slide('insurance', 'light',
+        '<div class="head"><div><div class="eyebrow">Insurance</div><h2 style="margin-top:28px">' + t(s.title) + '</h2></div></div>' +
+        '<div class="plans">' + s.plans.map(function (p) { return '<div class="plan">' + t(p) + '</div>'; }).join('') + '</div>' +
+        '<p class="svc-note muted">' + t(s.note) + '</p>')];
+    },
+
+    crisis: function () {
+      var c = window.SHARED.crisis; if (!c) return [];
+      return [slide('crisis', 'dark',
+        '<div class="crisis"><div class="eyebrow">You are not alone</div><h2>' + t(c.title) + '</h2>' +
+        c.lines.map(function (l) { return '<div class="cl"><div class="num">' + t(l[0]) + '</div><div class="what">' + t(l[1]) + '</div></div>'; }).join('') +
+        '<p class="lede muted" style="margin-top:20px">' + t(c.note) + '</p></div>')];
     },
 
     reviews: function () {
@@ -215,22 +248,22 @@ h2{font:700 96px/1.02 var(--f-display);letter-spacing:-.03em;text-wrap:balance}
       });
     },
 
-    reviewAsk: function () {
-      var a = window.SHARED.reviewAsk; if (!a) return [];
-      return [slide('review-ask', 'dark',
-        '<div class="ask"><div class="eyebrow">Thank you</div><h2>' + t(a.title) + '</h2>' +
-        '<p class="lede muted">' + t(a.line) + '</p><div class="how"><span class="g"></span>' + t(a.how) + '</div></div>')];
+    closing: function () {
+      var a = window.SHARED.closing; if (!a) return [];
+      return [slide('closing', 'dark',
+        '<div class="ask"><div class="eyebrow">' + t(a.eyebrow) + '</div><h2>' + t(a.title) + '</h2>' +
+        '<p class="lede muted">' + t(a.line) + '</p><div class="how"><span class="g"></span>' + t(a.how) + ' · ' + t(O.phone) + '</div></div>')];
     }
   };
 
   load('content/shared.js')
     .then(function () { return load('content/offices/' + encodeURIComponent(officeId) + '.js'); })
     .then(function () {
-      B = Object.assign({}, window.SHARED.brand, { services: window.SHARED.services });
+      B = window.SHARED.brand;
       O = window.OFFICE;
-      document.title = plain(B.name) + ' ' + O.name + ' · TV slides';
+      document.title = B.name + ' ' + O.name + ' · TV slides';
       var html = [];
-      (O.order || ['welcome', 'announcements', 'team', 'services', 'reviews', 'reviewAsk']).forEach(function (k) {
+      (O.order || ['welcome', 'announcements', 'team', 'services', 'insurance', 'crisis', 'closing']).forEach(function (k) {
         if (build[k]) html = html.concat(build[k]());
       });
       document.getElementById('deck').innerHTML = html.join('');
