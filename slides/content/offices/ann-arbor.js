@@ -39,8 +39,8 @@ window.OFFICE = {
       body: "Testing ends with a feedback visit and a written plan you can use at home and school." },
     { tag: "Telehealth", title: "Medication management",
       body: "With Stephen Ereg, FNP-C, by secure video anywhere in Michigan, ages 6 and up." },
-    { tag: "Holiday hours", title: "[Closed Dec 24 – 25 and Jan 1]",
-      body: "[Happy holidays from all of us. Your clinician can help with scheduling around the break.]" }
+    { tag: "Holiday season", title: "Holiday schedules vary by clinician",
+      body: "Please check with your clinician about appointments around the holidays." }
   ],
 
   // Slide order. Remove a name to skip that slide at this office.

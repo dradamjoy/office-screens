@@ -29,8 +29,8 @@ window.OFFICE = {
   announcements: [
     { tag: "Now scheduling", title: "ADHD testing without the wait",
       body: "Testing ends with a feedback visit and a written plan you can use at home and school." },
-    { tag: "Holiday hours", title: "[Closed Dec 24 – 25 and Jan 1]",
-      body: "[Happy holidays from all of us.]" }
+    { tag: "Holiday season", title: "Holiday schedules vary by clinician",
+      body: "Please check with your clinician about appointments around the holidays." }
   ],
 
   // Slide order. Remove a name to skip that slide at this office.
