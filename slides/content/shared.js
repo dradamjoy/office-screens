@@ -42,6 +42,7 @@ window.SHARED = {
   insurance: {
     title: "Insurance we accept",
     plans: ["Blue Cross Blue Shield of Michigan", "BCBS Federal Employee Program", "Aetna", "Meritain"],
+    more: "& some others",
     note: "In network for select clinicians. Ask us to check your plan."
   },
 

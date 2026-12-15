@@ -109,7 +109,8 @@ h2{font:600 96px/1.08 var(--f-display);letter-spacing:-.015em;text-wrap:balance}
 .ann .lede{max-width:1350px}
 
 /* Insurance */
-.plans{display:grid;grid-template-columns:repeat(2,1fr);gap:36px;margin-top:20px;flex:1;align-content:center}
+.plans{display:grid;grid-template-columns:repeat(2,1fr);gap:32px;margin-top:0}
+.plan-more{font:600 56px/1.1 var(--f-display);color:var(--terra-d);margin-top:36px}
 .plan{background:var(--paper);border:2px solid #E9E1D6;border-radius:24px;padding:46px 52px;font:600 52px/1.15 var(--f-display);color:var(--ink)}
 /* Crisis */
 .crisis{flex:1;display:flex;flex-direction:column;justify-content:center}
@@ -216,6 +217,7 @@ h2{font:600 96px/1.08 var(--f-display);letter-spacing:-.015em;text-wrap:balance}
       return [slide('insurance', 'light',
         '<div class="head"><div><div class="eyebrow">Insurance</div><h2 style="margin-top:28px">' + t(s.title) + '</h2></div></div>' +
         '<div class="plans">' + s.plans.map(function (p) { return '<div class="plan">' + t(p) + '</div>'; }).join('') + '</div>' +
+        (s.more ? '<p class="plan-more">' + t(s.more) + '</p>' : '') +
         '<p class="svc-note muted">' + t(s.note) + '</p>')];
     },
 
