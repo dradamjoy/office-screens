@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Office TV slides</title>
+<!--
+  Shared slide template for every office TV.
+  Open in a browser to preview:  template.html?office=ann-arbor
+  Render to PNG + PDF:            node render.js   (see README.md)
+  Content lives in content/shared.js and content/offices/<office>.js.
+-->
+<style>
+:root{
+  --ink:#14231F;      /* deep evergreen: dark slides */
+  --ink-2:#1D312B;
+  --cream:#F6F0E6;    /* light slides */
+  --paper:#FFFDF8;
+  --sun:#E8A33D;      /* the one warm accent */
+  --sage:#9CBBA9;
+  --muted-d:#A9BAB2;  /* secondary text on dark */
+  --muted-l:#5D6B66;  /* secondary text on light */
+  --f-display:"Inter Display","Inter",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,sans-serif;
+  --f-quote:"Charter","Bitstream Charter","Georgia",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0b0f0e}
+body{font-family:var(--f-body);-webkit-font-smoothing:antialiased}
+.deck{display:flex;flex-direction:column;align-items:center;gap:40px;padding:40px 0}
+body.render .deck{gap:0;padding:0}
+@page{size:1920px 1080px;margin:0}
+
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;flex:none;
+  padding:120px 140px 150px;display:flex;flex-direction:column;break-after:page}
+.dark{background:var(--ink);color:var(--cream)}
+.light{background:var(--cream);color:var(--ink)}
+.dark .muted{color:var(--muted-d)} .light .muted{color:var(--muted-l)}
+
+/* Footer: same on every slide, readable from the waiting room */
+.foot{position:absolute;left:140px;right:140px;bottom:56px;display:flex;justify-content:space-between;align-items:center;
+  font:500 30px/1 var(--f-body);letter-spacing:.01em}
+.foot .mark{display:flex;align-items:center;gap:18px;font-weight:650}
+.foot .dot{width:14px;height:14px;border-radius:50%;background:var(--sun)}
+.dark .foot{color:var(--muted-d)} .light .foot{color:var(--muted-l)}
+
+.eyebrow{font:650 34px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--sun)}
+.light .eyebrow{color:#B6711A}
+h1{font:700 150px/.98 var(--f-display);letter-spacing:-.035em;text-wrap:balance}
+h2{font:700 96px/1.02 var(--f-display);letter-spacing:-.03em;text-wrap:balance}
+.lede{font:400 48px/1.3 var(--f-body);text-wrap:pretty}
+
+/* Placeholders: [text in brackets] in the content files */
+.ph{text-decoration:underline dashed;text-decoration-color:var(--sun);text-decoration-thickness:4px;text-underline-offset:.18em}
+.draft{position:absolute;top:44px;right:56px;font:700 24px/1 var(--f-body);letter-spacing:.16em;padding:12px 18px;border-radius:8px;
+  border:3px dashed var(--sun);color:var(--sun)}
+.light .draft{color:#B6711A;border-color:#B6711A}
+
+/* Welcome */
+.welcome{display:grid;grid-template-columns:1fr 760px;gap:90px;align-items:center;flex:1}
+.welcome h1{margin:34px 0 40px;font-size:190px}
+.welcome h1 .office{display:block;color:var(--sun);font-size:120px;letter-spacing:-.03em;margin-top:16px}
+.card{background:var(--ink-2);border-radius:28px;padding:56px 60px}
+.card h3{font:650 30px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--sage);margin-bottom:34px}
+.hours{width:100%;border-collapse:collapse;font-size:40px}
+.hours td{padding:16px 0;white-space:nowrap;border-top:2px solid rgba(246,240,230,.12)}
+.hours tr:first-child td{border-top:0}
+.hours td:last-child{text-align:right;font-weight:600;padding-left:40px}
+.wifi{margin-top:44px;padding-top:36px;border-top:2px solid rgba(246,240,230,.12);font-size:36px;line-height:1.5}
+.wifi b{font-weight:650}
+
+/* Team */
+.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:70px}
+.team{display:grid;grid-template-columns:repeat(3,1fr);gap:56px 60px;flex:1;align-content:center}
+.team.n4{grid-template-columns:repeat(4,1fr)}
+.team.n2,.team.n1{grid-template-columns:repeat(2,1fr);max-width:1100px}
+.person{display:flex;align-items:center;gap:30px}
+.face{width:160px;height:160px;border-radius:50%;flex:none;background:var(--sage) center/cover no-repeat;
+  display:grid;place-items:center;font:700 68px/1 var(--f-display);color:var(--ink);letter-spacing:-.02em}
+.team.n4 .person{flex-direction:column;text-align:center;gap:30px}
+.team.n4 .face{width:240px;height:240px}
+.person .nm{font:650 42px/1.1 var(--f-display);letter-spacing:-.015em}
+.person .rl{font:400 34px/1.25 var(--f-body);margin-top:10px}
+
+/* Services */
+.services{display:grid;grid-template-columns:repeat(3,1fr);gap:60px 70px;flex:1;align-content:center}
+.svc{border-top:4px solid var(--sun);padding-top:34px}
+.svc .n{font:600 30px/1 var(--f-body);color:var(--sun);letter-spacing:.08em}
+.svc .t{font:700 52px/1.08 var(--f-display);letter-spacing:-.02em;margin:20px 0 16px}
+.svc .l{font:400 34px/1.35 var(--f-body)}
+.svc-note{font-size:34px;margin-top:40px}
+
+/* Review */
+.review{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:1500px}
+.stars{font-size:64px;letter-spacing:.12em;color:#C9821F;margin-bottom:44px}
+.q{font:400 76px/1.28 var(--f-quote);letter-spacing:-.005em;text-wrap:pretty}
+.q.long{font-size:62px}
+.who{margin-top:56px;font:600 40px/1.3 var(--f-body)}
+.who span{font-weight:400}
+.bigquote{position:absolute;right:120px;top:40px;font:700 520px/1 var(--f-quote);color:var(--sun);opacity:.16}
+
+/* Announcement */
+.ann{flex:1;display:grid;grid-template-columns:auto 1fr;gap:100px;align-items:center}
+.ann .bar{width:16px;height:100%;max-height:560px;background:var(--sun);border-radius:8px}
+.ann h2{font-size:120px;margin:36px 0 44px;max-width:1450px}
+.ann .lede{max-width:1350px}
+
+/* Review ask */
+.ask{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.ask h2{font-size:140px;margin:30px 0 40px}
+.ask .how{margin-top:60px;display:inline-flex;align-items:center;gap:28px;background:var(--ink-2);border-radius:999px;
+  padding:30px 52px;font:600 42px/1.2 var(--f-body)}
+.ask .how .g{width:22px;height:22px;border-radius:50%;background:var(--sun);flex:none}
+</style>
+</head>
+<body>
+<div class="deck" id="deck"></div>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var officeId = params.get('office') || 'ann-arbor';
+  if (params.has('render')) document.body.classList.add('render');
+
+  function load(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = src; s.onload = res;
+      s.onerror = function () { rej(new Error('Could not load ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // [bracketed] text is a placeholder: underline it and flag the slide as a draft
+  var draftOnThisSlide = false;
+  function t(s) {
+    return esc(s).replace(/\[([^\]]*)\]/g, function (_, inner) { draftOnThisSlide = true; return '<span class="ph">' + inner + '</span>'; });
+  }
+  function plain(s) { return String(s || '').replace(/[\[\]]/g, ''); }
+  function initials(n) {
+    var w = plain(n).trim().split(/\s+/).filter(Boolean);
+    if (!w.length) return '';
+    return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase();
+  }
+
+  var B, O;
+  function foot() {
+    return '<div class="foot"><div class="mark"><span class="dot"></span>' + t(B.name) + ' · ' + t(O.name) + '</div>' +
+           '<div>' + t(O.phone) + (B.website ? ' · ' + t(B.website) : '') + '</div></div>';
+  }
+  function slide(kind, theme, body) {
+    var html = '<section class="slide ' + theme + '" data-kind="' + kind + '">' + body + foot() +
+      (draftOnThisSlide ? '<div class="draft">DRAFT</div>' : '') + '</section>';
+    draftOnThisSlide = false;
+    return html;
+  }
+
+  var build = {
+    welcome: function () {
+      var w = O.welcome || {};
+      var rows = (O.hours || []).map(function (r) { return '<tr><td>' + t(r[0]) + '</td><td>' + t(r[1]) + '</td></tr>'; }).join('');
+      var wifi = w.wifi ? '<div class="wifi"><span class="muted">Wi-Fi</span> <b>' + t(w.wifi.network) + '</b><br><span class="muted">Password</span> <b>' + t(w.wifi.password) + '</b></div>' : '';
+      return [slide('welcome', 'dark',
+        '<div class="welcome"><div>' +
+          '<div class="eyebrow">' + t(B.tagline) + '</div>' +
+          '<h1>' + t(w.headline || 'Welcome') + '<span class="office">' + t(B.name) + ' ' + t(O.name) + '</span></h1>' +
+          '<p class="lede muted">' + t(w.message) + '</p>' +
+        '</div><div class="card"><h3>Office hours</h3><table class="hours">' + rows + '</table>' + wifi + '</div></div>')];
+    },
+
+    team: function () {
+      var people = O.team || [], out = [];
+      for (var i = 0; i < people.length; i += 6) {
+        var group = people.slice(i, i + 6), n = group.length;
+        var cls = n === 4 ? 'n4' : n <= 2 ? 'n' + n : '';
+        var cards = group.map(function (p) {
+          var style = p.photo ? ' style="background-image:url(\'photos/' + encodeURI(p.photo) + '\')"' : '';
+          return '<div class="person"><div class="face"' + style + '>' + (p.photo ? '' : initials(p.name)) + '</div>' +
+            '<div><div class="nm">' + t(p.name) + '</div><div class="rl muted">' + t(p.role) + '</div></div></div>';
+        }).join('');
+        out.push(slide('team', 'light',
+          '<div class="head"><div><div class="eyebrow">Our ' + t(O.name) + ' team</div><h2 style="margin-top:28px">Glad you’re here</h2></div></div>' +
+          '<div class="team ' + cls + '">' + cards + '</div>'));
+      }
+      return out;
+    },
+
+    services: function () {
+      var s = B.services || window.SHARED.services;
+      var items = (s.items || []).slice(0, 6).map(function (it, i) {
+        return '<div class="svc"><div class="n">0' + (i + 1) + '</div><div class="t">' + t(it.name) + '</div><div class="l muted">' + t(it.line) + '</div></div>';
+      }).join('');
+      return [slide('services', 'dark',
+        '<div class="head"><div><div class="eyebrow">Services</div><h2 style="margin-top:28px">' + t(s.title) + '</h2></div></div>' +
+        '<div class="services">' + items + '</div>' + (s.note ? '<p class="svc-note muted">' + t(s.note) + '</p>' : ''))];
+    },
+
+    reviews: function () {
+      return (window.SHARED.reviews || []).filter(function (r) {
+        return r.offices === 'all' || (Array.isArray(r.offices) && r.offices.indexOf(O.id) >= 0);
+      }).map(function (r) {
+        var stars = new Array((r.stars || 5) + 1).join('★');
+        var long = plain(r.quote).length > 170 ? ' long' : '';
+        return slide('review', 'light',
+          '<div class="bigquote">“</div><div class="review"><div class="stars">' + stars + '</div>' +
+          '<p class="q' + long + '">“' + t(r.quote) + '”</p>' +
+          '<p class="who">' + t(r.who) + ' <span class="muted">· ' + t(r.where) + '</span></p></div>');
+      });
+    },
+
+    announcements: function () {
+      return (O.announcements || []).map(function (a) {
+        return slide('announcement', 'dark',
+          '<div class="ann"><div class="bar"></div><div>' +
+          '<div class="eyebrow">' + t(a.tag) + '</div><h2>' + t(a.title) + '</h2><p class="lede muted">' + t(a.body) + '</p></div></div>');
+      });
+    },
+
+    reviewAsk: function () {
+      var a = window.SHARED.reviewAsk; if (!a) return [];
+      return [slide('review-ask', 'dark',
+        '<div class="ask"><div class="eyebrow">Thank you</div><h2>' + t(a.title) + '</h2>' +
+        '<p class="lede muted">' + t(a.line) + '</p><div class="how"><span class="g"></span>' + t(a.how) + '</div></div>')];
+    }
+  };
+
+  load('content/shared.js')
+    .then(function () { return load('content/offices/' + encodeURIComponent(officeId) + '.js'); })
+    .then(function () {
+      B = Object.assign({}, window.SHARED.brand, { services: window.SHARED.services });
+      O = window.OFFICE;
+      document.title = plain(B.name) + ' ' + O.name + ' · TV slides';
+      var html = [];
+      (O.order || ['welcome', 'announcements', 'team', 'services', 'reviews', 'reviewAsk']).forEach(function (k) {
+        if (build[k]) html = html.concat(build[k]());
+      });
+      document.getElementById('deck').innerHTML = html.join('');
+      return document.fonts.ready;
+    })
+    .then(function () { window.SLIDES_READY = true; })
+    .catch(function (e) {
+      document.getElementById('deck').innerHTML = '<p style="color:#fff;font:24px sans-serif;padding:40px">' + esc(e.message) + '</p>';
+      window.SLIDES_ERROR = e.message;
+    });
+})();
+</script>
+</body>
+</html>
