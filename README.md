@@ -23,6 +23,7 @@ Phone-controlled looping displays for the office TVs.
 | `checkins` | admins | TVs via `tv_checkin()` only |
 
 Files live in the public `media` storage bucket. Only admins can upload or delete.
+Original video files live in the private `originals` bucket (admins only); see `originals/README.md`.
 
 ### Admins
 
@@ -72,3 +73,4 @@ list per day, the same on every TV. Edit or add to them freely.
 - `config.js`: Supabase address and public key
 - `schedule.js`: on/off schedule rules, shared by the panel and the TV player
 - `live/`: live info slides (`live.js` for sources and offices, `facts.js` for the daily facts)
+- `originals/README.md`: where the original video files are kept (not in this repo)
