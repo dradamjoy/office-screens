@@ -108,7 +108,8 @@ var P = {
   active: false, id: null, cfg: null, raw: '', removed: false, off: false,
   token: 0, timer: null, idx: -1, front: 0, layers: null, cur: null, curMode: null, sig: '', list: [],
   urls: {}, cached: {}, direct: {}, failed: {}, retried: {}, dl: null, syncing: false, needSync: false,
-  online: true, lastCheck: 0, checkT: null, unlocked: false, wake: null, hideT: null, pollT: null, err: null
+  online: true, lastCheck: 0, checkT: null, unlocked: false, wake: null, hideT: null, pollT: null, err: null,
+  wd: null, stalls: [], lastStall: null
 };
 
 async function initCache() {
@@ -367,6 +368,41 @@ function videoFailed(it, tk) {
   showMsg('This video can’t play on this TV', 'Export it as MP4 (H.264) and upload it again from your phone.');
   checkin(true);
 }
+// Watchdog for the one-video loop. Fire TV's browser can freeze a video on one frame
+// (or stop at the end) while the page keeps running and reporting "playing". If the
+// picture hasn't moved for 15 seconds, nudge it; if that fails, rebuild the video;
+// after 3 rebuilds in 10 minutes, reload the whole page.
+var WD_MS = 5000, STUCK_TICKS = 3;
+function watchVideo(v, tk) {
+  clearInterval(P.wd);
+  var lastT = -1, same = 0, nudged = false;
+  P.wd = setInterval(function () {
+    if (tk !== P.token || !P.active) { clearInterval(P.wd); return; }
+    if (document.visibilityState === 'hidden') return;
+    var t = v.currentTime || 0;
+    if (t !== lastT && !v.paused && !v.ended) { lastT = t; same = 0; nudged = false; return; }
+    same++;
+    if (v.ended || v.paused) { try { if (v.ended) v.currentTime = 0; } catch (e) {} playV(v); }
+    if (same < STUCK_TICKS) return;
+    if (!nudged) {
+      nudged = true; same = 0;
+      try { v.currentTime = Math.max(0, t - 0.5); } catch (e) {}
+      playV(v);
+      return;
+    }
+    clearInterval(P.wd);
+    videoStuck();
+  }, WD_MS);
+}
+function videoStuck() {
+  var now = Date.now();
+  P.stalls = P.stalls.filter(function (x) { return now - x < 10 * 60 * 1000; });
+  P.stalls.push(now); P.lastStall = new Date(now).toISOString();
+  checkin(true);
+  if (P.stalls.length >= 3 && P.online && !PREVIEW) { location.reload(); return; }
+  P.cur = null; P.sig = ''; P.curMode = null;
+  refresh();
+}
 function playSingle(it) {
   if (P.curMode === 'single' && P.cur && P.cur.url === it.url) { applySound(); return; }
   clearTimeout(P.timer);
@@ -378,13 +414,16 @@ function playSingle(it) {
     var v = makeVideo(src, true), shown = false;
     v.addEventListener('playing', function () { if (tk !== P.token || shown) return; shown = true; swap(tk); hideMsg(); checkin(true); });
     v.addEventListener('error', function () { videoFailed(it, tk); });
+    // Some TV browsers stop at the end instead of looping: start it again.
+    v.addEventListener('ended', function () { if (tk !== P.token) return; try { v.currentTime = 0; } catch (e) {} playV(v); });
     back.appendChild(v); playV(v);
+    watchVideo(v, tk);
   }, function () { if (tk === P.token) { P.cur = null; P.sig = ''; P.timer = setTimeout(refresh, 2000); } });
 }
 function next() {
   if (!P.active || !P.cfg || !isOn(P.cfg)) return;
   var list = P.list || []; if (!list.length) return;
-  clearTimeout(P.timer);
+  clearTimeout(P.timer); clearInterval(P.wd);
   var tk = ++P.token; P.curMode = 'loop';
   P.idx = (P.idx + 1) % list.length;
   var it = list[P.idx]; P.cur = it;
@@ -425,7 +464,7 @@ function clearLayer(l) {
   l.innerHTML = '';
 }
 function stopPlayback() {
-  P.token++; clearTimeout(P.timer); P.cur = null; P.idx = -1; P.curMode = null;
+  P.token++; clearTimeout(P.timer); clearInterval(P.wd); P.cur = null; P.idx = -1; P.curMode = null;
   if (P.layers) P.layers.forEach(function (l) { l.classList.remove('on'); clearLayer(l); });
 }
 function applySound() {
@@ -471,7 +510,8 @@ function stateInfo() {
   var dpr = window.devicePixelRatio || 1;
   return {
     state: st, pct: P.dl ? P.dl.pct : null, have: have, need: want.length, mode: cfg.mode || null,
-    res: Math.round(screen.width * dpr) + 'x' + Math.round(screen.height * dpr), ver: CFG.version
+    res: Math.round(screen.width * dpr) + 'x' + Math.round(screen.height * dpr), ver: CFG.version,
+    stalls: P.stalls.length, lastStall: P.lastStall, up: Math.round((Date.now() - STARTED) / 60000)
   };
 }
 function checkin(force) {
