@@ -5,6 +5,21 @@
 var CFG = window.OS_CONFIG;
 var MB = 1048576;
 var STEPS = [3, 5, 8, 10, 12, 15, 20, 30, 45, 60];
+// Live info slides (live/ page): date, weather, local headlines and facts for one office.
+var LIVE_OFFICES = [['ann-arbor', 'Ann Arbor'], ['west-bloomfield', 'West Bloomfield'], ['east-lansing', 'East Lansing'], ['macomb', 'Macomb']];
+var LIVE_STEPS = [30, 45, 60, 90, 120];
+function guessOffice(name) {
+  var n = String(name || '').toLowerCase();
+  if (/bloomfield|\bwb\b/.test(n)) return 'west-bloomfield';
+  if (/lansing|\bel\b/.test(n)) return 'east-lansing';
+  if (/macomb/.test(n)) return 'macomb';
+  return 'ann-arbor';
+}
+function officeName(k) { for (var i = 0; i < LIVE_OFFICES.length; i++) { if (LIVE_OFFICES[i][0] === k) return LIVE_OFFICES[i][1]; } return 'Ann Arbor'; }
+function officeSelect(cur, attrs) {
+  return '<select ' + attrs + '>' + LIVE_OFFICES.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+}
+function liveUrl(office) { return 'live/?office=' + encodeURIComponent(office || 'ann-arbor'); }
 var PDF_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 var LIVE_MS = 3 * 60 * 1000;           // a TV checks in every minute
 var POLL_MS = 15000;
@@ -248,7 +263,7 @@ function updateTop() {
 }
 
 /* ---------- status ---------- */
-function itemSec(s, it) { return it.kind === 'video' ? (it.dur || 0) : (it.d || s.sec || 8); }
+function itemSec(s, it) { return it.kind === 'video' ? (it.dur || 0) : it.kind === 'live' ? (it.d || 60) : (it.d || s.sec || 8); }
 function loopSec(s) { var t = 0; (s.items || []).forEach(function (it) { t += itemSec(s, it); }); return t; }
 function lastCheckin(id) { var l = S.checkins[id]; return l && l.length ? l[0] : null; }
 function statusOf(id) {
@@ -273,6 +288,7 @@ function glassHTML(s, emptyText, big) {
   var it = previewItem(s), tag = s.mode === 'video' ? '<span class="glass-tag">Video</span>' : '';
   if (it && it.thumb) return '<img src="' + esc(pub(it.thumb)) + '" alt="">' + (big ? tag : '');
   if (it && it.kind === 'video') return '<span class="glyph-play"></span>' + (big ? tag : '');
+  if (it && it.kind === 'live') return '<span class="glyph-live">Live</span>';
   return '<span class="glass-empty">' + esc(emptyText || '') + '</span>';
 }
 function summary(s) {
@@ -280,7 +296,7 @@ function summary(s) {
   return baseSummary(s) + (sc ? ' · on ' + sc : '');
 }
 function baseSummary(s) {
-  if (s.mode === 'video') return s.video ? 'One video · ' + fmtDur(s.video.dur) + ' on repeat' : 'One video · none chosen';
+  if (s.mode === 'video') return s.video ? 'One video · ' + fmtDur(s.video.dur) + ' on repeat' + (s.video.live && s.video.live.on ? ' + live info' : '') : 'One video · none chosen';
   var n = (s.items || []).length;
   return 'Slideshow · ' + plural(n, 'item') + (n ? ' · ' + fmtDur(loopSec(s)) : '');
 }
@@ -337,14 +353,16 @@ function restoreFocus(f) {
   if (el && !el.disabled) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
 }
 function thumbHTML(it) {
+  if (it.kind === 'live') return '<span class="glyph-live">Live</span>';
   if (it.thumb) return '<img src="' + esc(pub(it.thumb)) + '" alt="" loading="lazy">';
   return it.kind === 'video' ? '<span class="glyph-play"></span>' : '';
 }
 function itemHTML(s, it, i, n) {
-  var isV = it.kind === 'video';
-  var kind = isV ? 'Video · ' + fmtDur(it.dur) + (s.sound ? '' : ' · muted') : (it.src === 'pdf' ? 'Slide' : 'Photo');
+  var isV = it.kind === 'video', isL = it.kind === 'live';
+  var kind = isV ? 'Video · ' + fmtDur(it.dur) + (s.sound ? '' : ' · muted') : isL ? 'Date, weather, local news, facts · ' + officeName(it.office) : (it.src === 'pdf' ? 'Slide' : 'Photo');
   var ctrl = isV ? '<span class="dur-static">Plays to the end</span>' :
-    '<span class="stepper"><button type="button" data-act="dur-" aria-label="Show for less time">−</button><output>' + (it.d || s.sec || 8) + ' s</output><button type="button" data-act="dur+" aria-label="Show for longer">+</button></span>';
+    (isL ? officeSelect(it.office, 'class="live-office" data-live="item" aria-label="Which office"') : '') +
+    '<span class="stepper"><button type="button" data-act="dur-" aria-label="Show for less time">−</button><output>' + (it.d || (isL ? 60 : s.sec || 8)) + ' s</output><button type="button" data-act="dur+" aria-label="Show for longer">+</button></span>';
   return '<li class="item" data-iid="' + esc(it.id) + '">' +
     '<span class="idx">' + pad2(i + 1) + '</span>' +
     '<span class="thumb">' + thumbHTML(it) + '</span>' +
@@ -362,7 +380,44 @@ function vcardHTML(s) {
   if (!v) return '<div class="empty small"><p>No video chosen yet. Upload one, or pick one you’ve already uploaded. It plays on repeat with no gaps.</p>' + acts + '</div>';
   return '<div class="vcard"><span class="thumb">' + thumbHTML(v) + '</span><div class="vcard-info"><p class="item-name">' + esc(v.name || 'Untitled') + '</p>' +
     '<p class="meta">' + fmtDur(v.dur) + (v.w ? ' · ' + v.w + '×' + v.h : '') + (v.bytes ? ' · ' + fmtBytes(v.bytes) : '') + '</p>' +
-    '<p class="item-kind">Plays nonstop' + (s.sound ? ' with sound' : ', muted') + '</p></div></div>' + acts;
+    '<p class="item-kind">Plays nonstop' + (s.sound ? ' with sound' : ', muted') + '</p></div></div>' + acts + liveBreakHTML(v);
+}
+function liveBreakHTML(v) {
+  var lv = v.live || {}, on = !!lv.on, office = lv.office || guessOffice(S.screens[S.editId] && S.screens[S.editId].name), d = lv.d || 60;
+  return '<div class="live-break"><div class="set-row">' +
+    '<span class="set-name" id="lbLbl">Live info break</span>' +
+    '<button class="switch" role="switch" aria-checked="' + on + '" type="button" data-act="live-break" aria-labelledby="lbLbl"><span></span></button>' +
+    '<p class="set-hint">After each play of the video, show live slides: today’s date and weather, local headlines, a fun fact and a psychology fact. Then the video starts again.</p>' +
+    (on ? '<div class="live-opts">' + officeSelect(office, 'class="live-office" data-live="break" aria-label="Which office"') +
+      '<select data-live="break-d" aria-label="How long">' + LIVE_STEPS.map(function (x) { return '<option value="' + x + '"' + (x === d ? ' selected' : '') + '>' + (x < 60 ? x + ' s' : (x / 60) + ' min') + '</option>'; }).join('') + '</select>' +
+      '<a class="btn btn-sm" href="' + liveUrl(office) + '" target="_blank" rel="noopener">See the live slides</a></div>' : '') +
+    '</div></div>';
+}
+function setLiveBreak(patch) {
+  var id = S.editId, s = S.screens[id]; if (!s || !s.video) return;
+  var v = clone(s.video), lv = v.live || { on: false, office: guessOffice(s.name), d: 60 };
+  for (var k in patch) lv[k] = patch[k];
+  v.live = lv;
+  changeScreen(id, { video: v });
+}
+function addLive() {
+  var id = S.editId, s = S.screens[id]; if (!s) return;
+  var items = clone(s.items || []);
+  items.push({ id: rid(10), kind: 'live', name: 'Live info slides', office: guessOffice(s.name), d: 60 });
+  changeScreen(id, { items: items });
+  toast('Added live info slides. They show for 1 minute each time around.');
+}
+// A new video keeps the live info break setting of the one it replaces.
+function keepLive(s, v) { if (s && s.video && s.video.live) v.live = clone(s.video.live); return v; }
+function onLiveChange(e) {
+  var el = e.target, w = el.getAttribute && el.getAttribute('data-live'); if (!w) return;
+  if (w === 'break') setLiveBreak({ office: el.value });
+  else if (w === 'break-d') setLiveBreak({ d: parseInt(el.value, 10) || 60 });
+  else if (w === 'item') {
+    var li = el.closest('[data-iid]'), s = S.screens[S.editId]; if (!li || !s) return;
+    var items = clone(s.items || []), i = findIdx(items, function (x) { return x.id === li.getAttribute('data-iid'); });
+    if (i >= 0) { items[i].office = el.value; changeScreen(S.editId, { items: items }); }
+  }
 }
 function videosInLibrary() { return S.media.some(function (m) { return m.kind === 'video'; }); }
 function renderEdit() {
@@ -455,10 +510,10 @@ function renderEditStatus() {
   }
   $('#tvReport').textContent = rep;
 }
-function stepVal(v, dir) {
-  var i;
-  if (dir > 0) { for (i = 0; i < STEPS.length; i++) { if (STEPS[i] > v) return STEPS[i]; } return STEPS[STEPS.length - 1]; }
-  for (i = STEPS.length - 1; i >= 0; i--) { if (STEPS[i] < v) return STEPS[i]; } return STEPS[0];
+function stepVal(v, dir, steps) {
+  var i, st = steps || STEPS;
+  if (dir > 0) { for (i = 0; i < st.length; i++) { if (st[i] > v) return st[i]; } return st[st.length - 1]; }
+  for (i = st.length - 1; i >= 0; i--) { if (st[i] < v) return st[i]; } return st[0];
 }
 function itemAction(act, iid) {
   var id = S.editId, s = S.screens[id]; if (!s) return;
@@ -467,7 +522,10 @@ function itemAction(act, iid) {
   if (act === 'remove') { items.splice(i, 1); changeScreen(id, { items: items }); toast('Removed from the slideshow. It stays in your library.'); return; }
   if (act === 'up' && i > 0) { var a = items[i - 1]; items[i - 1] = items[i]; items[i] = a; }
   else if (act === 'down' && i < items.length - 1) { var b = items[i + 1]; items[i + 1] = items[i]; items[i] = b; }
-  else if (act === 'dur-' || act === 'dur+') { items[i].d = stepVal(items[i].d || s.sec || 8, act === 'dur+' ? 1 : -1); }
+  else if (act === 'dur-' || act === 'dur+') {
+    var isL = items[i].kind === 'live';
+    items[i].d = stepVal(items[i].d || (isL ? 60 : s.sec || 8), act === 'dur+' ? 1 : -1, isL ? LIVE_STEPS : STEPS);
+  }
   else return;
   changeScreen(id, { items: items }, act.indexOf('dur') === 0 ? 800 : 300);
 }
@@ -475,7 +533,7 @@ function onSec() {
   var id = S.editId, s = S.screens[id]; if (!s) return;
   var old = s.sec || 8, nv = parseInt(this.value, 10) || 8;
   var items = clone(s.items || []), changed = false;
-  items.forEach(function (it) { if (it.kind !== 'video' && (it.d || old) === old) { it.d = nv; changed = true; } });
+  items.forEach(function (it) { if (it.kind !== 'video' && it.kind !== 'live' && (it.d || old) === old) { it.d = nv; changed = true; } });
   var patch = { sec: nv }; if (changed) patch.items = items;
   changeScreen(id, patch);
 }
@@ -554,7 +612,7 @@ function onLibAdd() {
   var id = S.editId, s = S.screens[id]; if (!s) return;
   if (S.libPick === 'video') {
     var m = find(S.media, function (x) { return x.id === S.sel[0]; });
-    if (m) { changeScreen(id, { video: itemFromMedia(m, s), mode: 'video' }); toast('This TV now plays ' + (m.name || 'the video') + ' nonstop.'); }
+    if (m) { changeScreen(id, { video: keepLive(s, itemFromMedia(m, s)), mode: 'video' }); toast('This TV now plays ' + (m.name || 'the video') + ' nonstop.'); }
     closeLibrary(); return;
   }
   var items = clone(s.items || []), n = 0;
@@ -656,7 +714,7 @@ async function addMedia(screenId, media, target) {
   var row = await db(sb.from('media').insert(media).select('*').single());
   S.media.unshift(row);
   var s = S.screens[screenId]; if (!s) return row;
-  if (target === 'video' || (s.mode === 'video' && row.kind === 'video' && !s.video)) changeScreen(screenId, { video: itemFromMedia(row, s), mode: 'video' });
+  if (target === 'video' || (s.mode === 'video' && row.kind === 'video' && !s.video)) changeScreen(screenId, { video: keepLive(s, itemFromMedia(row, s)), mode: 'video' });
   else if (s.mode !== 'video') changeScreen(screenId, { items: (s.items || []).concat([itemFromMedia(row, s)]) });
   else render();
   return row;
@@ -802,11 +860,14 @@ function onClick(e) {
   else if (act === 'copy-addr') { onCopy(); }
   else if (act === 'pick-video') { openLibrary('video'); }
   else if (act === 'upload-video') { pickFiles('video'); }
+  else if (act === 'live-break') { var sv = S.screens[S.editId]; setLiveBreak({ on: !(sv && sv.video && sv.video.live && sv.video.live.on) }); }
+  else if (act === 'add-live') { addLive(); }
   else { var li = b.closest('[data-iid]'); if (li) itemAction(act, li.getAttribute('data-iid')); }
 }
 function bind() {
   window.addEventListener('hashchange', route);
   document.addEventListener('click', onClick);
+  document.addEventListener('change', onLiveChange);
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!$('#confirmSheet').hidden) $('#cfNo').click();
