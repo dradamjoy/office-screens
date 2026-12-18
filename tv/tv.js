@@ -122,8 +122,19 @@ async function initCache() {
 function itemsOf(cfg) {
   if (!cfg) return [];
   var out = [];
-  (cfg.items || []).forEach(function (it) { if (it && it.path) out.push({ id: it.id, url: pub(it.path), kind: it.kind, d: it.d, dur: it.dur }); });
+  (cfg.items || []).forEach(function (it) {
+    if (it && it.kind === 'live') out.push(liveItem(it.id, it.office, it.d));
+    else if (it && it.path) out.push({ id: it.id, url: pub(it.path), kind: it.kind, d: it.d, dur: it.dur });
+  });
   return out;
+}
+// Live info slides: a web page (../live/) shown for a while, not a file saved on the TV.
+var LIVE_SEC = 60;
+function liveItem(id, office, d) {
+  return { id: 'live:' + id, url: 'live:' + (office || 'ann-arbor') + ':' + id, kind: 'live', office: office || 'ann-arbor', d: d || LIVE_SEC };
+}
+function liveSrc(it) {
+  return new URL('../live/?embed=1&office=' + encodeURIComponent(it.office) + '&per=15', location.href).href;
 }
 function videoOf(cfg) {
   var v = cfg && cfg.video;
@@ -131,19 +142,25 @@ function videoOf(cfg) {
 }
 function activeList(cfg) {
   if (!cfg) return [];
-  if (cfg.mode === 'video') { var v = videoOf(cfg); return v ? [v] : []; }
+  if (cfg.mode === 'video') {
+    var v = videoOf(cfg);
+    if (!v) return [];
+    // "Live info break": the video plays once, then the live slides, then the video again.
+    var lv = cfg.video.live;
+    return lv && lv.on ? [v, liveItem('break', lv.office, lv.d)] : [v];
+  }
   return itemsOf(cfg);
 }
 function wanted(cfg) {
   var act = activeList(cfg), seen = {}, out = [];
   var all = act.concat(cfg && cfg.mode === 'video' ? itemsOf(cfg) : (videoOf(cfg) ? [videoOf(cfg)] : []));
-  all.forEach(function (it) { if (!seen[it.url]) { seen[it.url] = true; out.push(it.url); } });
+  all.forEach(function (it) { if (it.kind !== 'live' && !seen[it.url]) { seen[it.url] = true; out.push(it.url); } });
   return out;
 }
 // On only when the power switch is on AND the schedule (if any) says these are open hours.
 function schedOn(cfg) { return !window.OSSchedule || window.OSSchedule.isOnNow(cfg && cfg.schedule); }
 function isOn(cfg) { return !!(cfg && cfg.power) && schedOn(cfg); }
-function isReady(url) { return PREVIEW || !HAS_CACHE || !!P.cached[url] || !!P.direct[url]; }
+function isReady(url) { if (String(url).indexOf('live:') === 0) return P.online; return PREVIEW || !HAS_CACHE || !!P.cached[url] || !!P.direct[url]; }
 
 /* ---------- start / stop ---------- */
 function startPlayer(id) {
@@ -321,7 +338,9 @@ function refresh() {
   if (!ready.length) { stopPlayback(); P.sig = ''; updateMsg(); return; }
   if (!P.err || P.err === 'storage') hideMsg();
   applySound();
-  var single = cfg.mode === 'video' || (ready.length === 1 && ready[0].kind === 'video');
+  // Offline, skip the live slides (they need the internet) and keep the files playing.
+  if (ready.some(function (x) { return x.kind !== 'live'; })) ready = ready.filter(function (x) { return x.kind !== 'live' || P.online; });
+  var single = ready.length === 1 && ready[0].kind === 'video';
   var sig = (single ? 'single' : 'loop') + '|' + JSON.stringify(ready.map(function (x) { return [x.id, x.url, x.d]; })) + '|' + (cfg.sec || 8);
   if (sig === P.sig && P.cur && !wasOff) return;
   var prev = P.sig; P.sig = sig; P.list = ready;
@@ -337,7 +356,7 @@ function refresh() {
 // A photo stays up for its time, then moves on (a lone photo just stays).
 function armImage(it, tk) {
   clearTimeout(P.timer);
-  if ((P.list || []).length > 1) P.timer = setTimeout(function () { if (tk === P.token) next(); }, Math.max(2, it.d || (P.cfg && P.cfg.sec) || 8) * 1000);
+  if ((P.list || []).length > 1) P.timer = setTimeout(function () { if (tk === P.token) next(); }, Math.max(2, it.d || (it.kind === 'live' ? LIVE_SEC : (P.cfg && P.cfg.sec) || 8)) * 1000);
 }
 function makeVideo(src, loop) {
   var v = document.createElement('video');
@@ -389,6 +408,10 @@ function next() {
   P.idx = (P.idx + 1) % list.length;
   var it = list[P.idx]; P.cur = it;
   var back = P.layers[1 - P.front]; clearLayer(back); back.setAttribute('data-gen', String(tk));
+  if (it.kind === 'live') {
+    if (!P.online && list.some(function (x) { return x.kind !== 'live'; })) { P.timer = setTimeout(function () { if (tk === P.token) next(); }, 0); return; }
+    showLive(it, back, tk); return;
+  }
   objUrl(it.url).then(function (src) {
     if (tk !== P.token) return;
     if (!src) { P.timer = setTimeout(next, 500); return; }
@@ -410,6 +433,16 @@ function next() {
       img.src = src;
     }
   }, function () { if (tk === P.token) P.timer = setTimeout(next, 1000); });
+}
+function showLive(it, back, tk) {
+  var f = document.createElement('iframe'), shown = false;
+  f.setAttribute('title', 'Live info'); f.setAttribute('tabindex', '-1'); f.setAttribute('scrolling', 'no');
+  function go() { if (shown || tk !== P.token) return; shown = true; swap(tk); armImage(it, tk); }
+  f.addEventListener('load', function () { setTimeout(go, 400); });
+  back.appendChild(f);
+  f.src = liveSrc(it);
+  // If the page is slow to load, show it anyway after a few seconds rather than hold up the loop.
+  P.timer = setTimeout(go, 6000);
 }
 function swap(tk) {
   if (tk !== P.token) return;
