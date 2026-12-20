@@ -43,6 +43,28 @@ The on/off schedule is stored in `screens.schedule` (jsonb, null when there is n
 alter table public.screens add column if not exists schedule jsonb;
 ```
 
+## Live info slides
+
+`live/` is a web page that rotates through today's date and local weather, a few
+gentle local headlines, a fun fact of the day, a mental health research finding, a
+moment from psychology history, and someone born on this day. Open it on its own:
+
+    https://dradamjoy.github.io/office-screens/live/?office=ann-arbor
+
+(`office` can be `ann-arbor`, `west-bloomfield`, `east-lansing` or `macomb`.)
+
+Put it on a TV from the control panel:
+- **One video, nonstop**: turn on **Live info break**. The video plays once, then the
+  live slides for the time you pick (1 minute by default), then the video again.
+- **Slideshow**: tap **+ Live info** to add it as a slide; move it like any other.
+
+Weather comes from Open-Meteo, headlines from Google News (through rss2json.com), and
+"born on this day" from Wikipedia. None needs a key. Headlines about crime, death,
+disasters, politics and similar topics are filtered out (`SKIP_WORDS` in `live/live.js`).
+If a source is down its card is skipped; when the TV is offline it skips the live
+slides and keeps playing the saved video. The facts are in `live/facts.js`: one of each
+list per day, the same on every TV. Edit or add to them freely.
+
 ## Files
 
 - `index.html`, `app.js`, `app.css`: control panel
@@ -50,4 +72,5 @@ alter table public.screens add column if not exists schedule jsonb;
 - `tv/sw.js`: keeps the TV page available offline
 - `config.js`: Supabase address and public key
 - `schedule.js`: on/off schedule rules, shared by the panel and the TV player
+- `live/`: live info slides (`live.js` for sources and offices, `facts.js` for the daily facts)
 - `originals/README.md`: where the original video files are kept (not in this repo)

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Live info · Office Screens</title>
+<meta name="theme-color" content="#2C3842">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<!--
+  Live info slides for the office TVs: today's date and weather, local headlines,
+  a fun fact, a mental health research finding, a moment from psychology history,
+  and someone born on this day. Rotates on its own.
+
+  Open:   live/?office=ann-arbor      (also west-bloomfield, east-lansing, macomb)
+  Options: per=15   seconds per card
+           cards=today,news,fun,research,history,born   which cards, in order
+           embed=1  used by the TV player: starts on Today, then picks up where the
+                    last break left off so each break shows different cards.
+  Facts live in facts.js. Offices (name, town, weather spot, news search) are below in live.js.
+-->
+<style>
+@font-face{font-family:'Playfair Display';font-weight:400 900;src:url(fonts/PlayfairDisplay.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-weight:200 900;src:url(fonts/SourceSans3.woff2) format('woff2')}
+:root{
+  --ink:#2C3842; --navy:#415667; --cream:#F6EFE7; --paper:#FFFCF8;
+  --sun:#D9A88E; --terra:#BF917C; --terra-d:#A15A35; --muted-d:#B9C4CB; --muted-l:#5C6B74;
+  --f-display:"Playfair Display",Georgia,serif;
+  --f-body:"Source Sans 3",ui-sans-serif,system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--ink);overflow:hidden}
+body{font-family:var(--f-body);-webkit-font-smoothing:antialiased;color:var(--cream)}
+/* Everything is laid out on a 1920x1080 canvas, then scaled to fit the screen. */
+#canvas{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--ink)}
+
+.card{position:absolute;inset:0;padding:190px 150px 150px;display:flex;flex-direction:column;opacity:0;transition:opacity .9s ease}
+.card.on{opacity:1}
+.dark{background:var(--ink);color:var(--cream)}
+.navy{background:var(--navy);color:#fff}
+.light{background:var(--cream);color:var(--ink)}
+
+/* top bar: brand left, clock right, same on every card */
+.top{position:absolute;left:150px;right:150px;top:64px;display:flex;align-items:center;justify-content:space-between;font:600 34px/1 var(--f-body);letter-spacing:.01em;z-index:3;pointer-events:none}
+.top .brand{display:flex;align-items:center;gap:20px}
+.top .brand img{height:56px;width:auto}
+.top .clock{font-variant-numeric:tabular-nums}
+.top.on-light{color:var(--muted-l)} .top.on-light img{filter:brightness(.35) sepia(.2)}
+.top.on-dark{color:var(--muted-d)}
+.bar{position:absolute;left:0;right:0;top:0;height:10px;background:var(--terra);z-index:3}
+
+.eyebrow{font:700 36px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--sun);margin-bottom:44px}
+.light .eyebrow{color:var(--terra-d)}
+.big{font:600 132px/1.02 var(--f-display);letter-spacing:-.02em}
+.fact{font:500 76px/1.22 var(--f-display);letter-spacing:-.01em;max-width:1560px;text-wrap:pretty}
+.fact.long{font-size:64px}
+.src{margin-top:48px;font:500 36px/1.3 var(--f-body)}
+.dark .src,.navy .src{color:var(--muted-d)} .light .src{color:var(--muted-l)}
+.credit{position:absolute;right:150px;bottom:58px;font:500 28px/1 var(--f-body);color:var(--muted-l)}
+.grow{flex:1;display:flex;flex-direction:column;justify-content:center}
+
+/* Today */
+.today{display:grid;grid-template-columns:1fr auto;gap:80px;align-items:center;flex:1}
+.today .date{font:600 128px/1.04 var(--f-display);letter-spacing:-.02em}
+.today .date span{white-space:nowrap}
+.today .year{font:500 56px/1 var(--f-body);color:var(--muted-d);margin-top:34px}
+.today .greet{font:400 48px/1.3 var(--f-body);color:var(--cream);margin-top:56px;max-width:900px}
+.wx{min-width:560px;padding:52px 56px;border-radius:28px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12)}
+.wx .now{display:flex;align-items:center;gap:30px}
+.wx .temp{font:600 150px/1 var(--f-display)}
+.wx svg{width:132px;height:132px;flex:none}
+.wx .cond{font:600 46px/1.2 var(--f-body);margin-top:18px}
+.wx .hl{font:500 38px/1.3 var(--f-body);color:var(--muted-d);margin-top:8px}
+.wx .days{display:flex;gap:34px;margin-top:40px;padding-top:34px;border-top:2px solid rgba(255,255,255,.14)}
+.wx .day{font:500 34px/1.35 var(--f-body);color:var(--muted-d)}
+.wx .day b{display:block;color:var(--cream);font-weight:700}
+.wx .where{font:500 30px/1 var(--f-body);color:var(--muted-d);margin-top:30px}
+
+/* Headlines */
+.heads{list-style:none;display:flex;flex-direction:column;gap:46px}
+.heads li{display:grid;grid-template-columns:18px 1fr;gap:36px;align-items:start}
+.heads li::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--terra);margin-top:26px}
+.heads b{display:block;font:600 58px/1.18 var(--f-display);letter-spacing:-.01em;text-wrap:pretty}
+.heads span{display:block;font:500 32px/1.3 var(--f-body);color:var(--muted-l);margin-top:12px}
+
+/* History */
+.yr{font:600 120px/1 var(--f-display);color:var(--sun);margin-bottom:36px}
+
+/* Born on this day */
+.born{display:grid;grid-template-columns:auto 1fr;gap:90px;align-items:center;flex:1}
+.born .pic{width:440px;height:540px;border-radius:24px;background:#d9cfc4 center/cover no-repeat;box-shadow:0 20px 60px rgba(0,0,0,.18)}
+.born .name{font:600 104px/1.04 var(--f-display);letter-spacing:-.015em;text-wrap:balance}
+.born .yrs{font:700 44px/1 var(--f-body);color:var(--terra-d);margin-top:30px;letter-spacing:.02em}
+.born .desc{font:400 48px/1.35 var(--f-body);margin-top:34px;max-width:1000px;text-wrap:pretty}
+.born .src{font-size:30px}
+
+/* progress dots */
+.dots{position:absolute;left:150px;bottom:66px;display:flex;gap:16px;z-index:3}
+.dots i{width:16px;height:16px;border-radius:50%;background:currentColor;opacity:.28;transition:opacity .4s,width .4s}
+.dots i.on{opacity:.9;width:46px;border-radius:9px}
+.dots.on-light{color:var(--ink)} .dots.on-dark{color:var(--cream)}
+
+@media (prefers-reduced-motion:reduce){.card,.dots i{transition:none}}
+</style>
+</head>
+<body>
+<div id="canvas">
+  <div class="bar"></div>
+  <div class="top on-dark" id="top"><span class="brand"><img src="mark-cream.png" alt=""><span id="brand">Joy Mental Health Group</span></span><span class="clock" id="clock"></span></div>
+  <div id="cards"></div>
+  <div class="dots on-dark" id="dots"></div>
+</div>
+<script src="facts.js"></script>
+<script src="live.js"></script>
+</body>
+</html>
