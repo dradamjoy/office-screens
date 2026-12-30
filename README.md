@@ -53,6 +53,11 @@ moment from psychology history, and someone born on this day. Open it on its own
 
 (`office` can be `ann-arbor`, `west-bloomfield`, `east-lansing` or `macomb`.)
 
+Through January 31, 2027 it also shows an **insurance reminder** right after the date, in
+every break. The wording switches from "2027 will be here soon" to "Welcome to 2027" on
+January 1 and the card goes away on its own after the 31st. Text and dates are in
+`INSURANCE` at the top of `live/live.js`.
+
 Put it on a TV from the control panel:
 - **One video, nonstop**: turn on **Live info break**. The video plays once, then the
   live slides for the time you pick (1 minute by default), then the video again.
