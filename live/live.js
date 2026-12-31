@@ -15,7 +15,15 @@ var OFFICES = {
   'macomb':          { name: 'Macomb',          lat: 42.6670, lon: -82.9180, news: '"Macomb County" Michigan' }
 };
 var TZ = 'America/Detroit';
-var ALL_CARDS = ['today', 'news', 'fun', 'research', 'history', 'born'];
+var ALL_CARDS = ['today', 'insurance', 'news', 'fun', 'research', 'history', 'born'];
+
+// Yearly insurance reminder. Wording changes by itself on newYear; the card disappears after lastDay.
+// Dates are office time, YYYY-MM-DD. To reuse it next year, change the three dates and the year in the text.
+var INSURANCE = {
+  firstDay: '2026-12-29', newYear: '2027-01-01', lastDay: '2027-01-31',
+  before: { h: '2027 will be here soon', p: 'Please give us your updated insurance information before your first appointment in January.' },
+  after: { h: 'Welcome to 2027', p: 'If you haven’t yet, please give us your updated insurance information before your first appointment in January.' }
+};
 
 // Headlines with any of these words are left out. A waiting room for mental health care
 // is no place for crime, death or disaster news.
@@ -203,6 +211,12 @@ var BUILD = {
     return { cls: 'dark', html: '<div class="today"><div><div class="eyebrow">Today</div><div class="date"><span>' + esc(p.weekday) + ',</span><br><span>' + esc(p.month) + ' ' + esc(p.day) + '</span></div>' +
       '<div class="year">' + esc(p.year) + '</div><div class="greet">' + esc(greeting()) + '</div></div>' + side + '</div>' };
   },
+  insurance: function () {
+    var k = todayKey();
+    if (k < INSURANCE.firstDay || k > INSURANCE.lastDay) return null;
+    var m = k < INSURANCE.newYear ? INSURANCE.before : INSURANCE.after;
+    return { cls: 'navy', html: '<div class="eyebrow">Insurance reminder</div><div class="grow remind"><div><div class="big">' + esc(m.h) + '</div><p class="ask">' + esc(m.p) + '</p></div><img src="insurance-card.svg" alt=""></div>' };
+  },
   news: function () {
     var n = DATA.news;
     if (!n || n.length < 2) return null;
@@ -234,6 +248,7 @@ var BUILD = {
 };
 
 /* ---------- rotation ---------- */
+var FIRST = ['today', 'insurance'];   // shown in every break on the TV
 var order = [], idx = -1, timer = null;
 function build() {
   order = WANT.filter(function (k) { return !!BUILD[k](); });
@@ -241,10 +256,11 @@ function build() {
 }
 function startIndex() {
   if (!EMBED) return 0;
-  // On the TV: always open on Today, then continue the rest from where the last break stopped.
-  var rest = order.filter(function (k) { return k !== 'today'; });
+  // On the TV: always open on Today (and the insurance reminder while it runs), then continue
+  // the rest from where the last break stopped.
+  var rest = order.filter(function (k) { return FIRST.indexOf(k) < 0; });
   var last = store.get('live.last'), at = rest.indexOf(last);
-  var sequence = (order.indexOf('today') >= 0 ? ['today'] : []).concat(rest.slice(at + 1), rest.slice(0, at + 1));
+  var sequence = order.filter(function (k) { return FIRST.indexOf(k) >= 0; }).concat(rest.slice(at + 1), rest.slice(0, at + 1));
   order = sequence;
   return 0;
 }
@@ -263,7 +279,7 @@ function show(i) {
   $('#top').className = 'top ' + (dark ? 'on-dark' : 'on-light');
   $('#dots').className = 'dots ' + (dark ? 'on-dark' : 'on-light');
   $('#dots').innerHTML = order.map(function (_, j) { return '<i' + (j === i ? ' class="on"' : '') + '></i>'; }).join('');
-  if (key !== 'today') store.set('live.last', key);
+  if (FIRST.indexOf(key) < 0) store.set('live.last', key);
 }
 function next() {
   clearTimeout(timer);

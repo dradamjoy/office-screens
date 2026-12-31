@@ -13,7 +13,7 @@
 
   Open:   live/?office=ann-arbor      (also west-bloomfield, east-lansing, macomb)
   Options: per=15   seconds per card
-           cards=today,news,fun,research,history,born   which cards, in order
+           cards=today,insurance,news,fun,research,history,born   which cards, in order
            embed=1  used by the TV player: starts on Today, then picks up where the
                     last break left off so each break shows different cards.
   Facts live in facts.js. Offices (name, town, weather spot, news search) are below in live.js.
@@ -57,6 +57,11 @@ body{font-family:var(--f-body);-webkit-font-smoothing:antialiased;color:var(--cr
 .dark .src,.navy .src{color:var(--muted-d)} .light .src{color:var(--muted-l)}
 .credit{position:absolute;right:150px;bottom:58px;font:500 28px/1 var(--f-body);color:var(--muted-l)}
 .grow{flex:1;display:flex;flex-direction:column;justify-content:center}
+
+/* Insurance reminder */
+.remind{display:grid;grid-template-columns:1fr 700px;gap:80px;align-items:center;justify-content:stretch}
+.remind img{display:block;width:700px;height:700px;margin-top:-60px}
+.ask{font:400 54px/1.35 var(--f-body);margin-top:48px;text-wrap:pretty}
 
 /* Today */
 .today{display:grid;grid-template-columns:1fr auto;gap:80px;align-items:center;flex:1}
