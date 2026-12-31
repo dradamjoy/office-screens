@@ -215,7 +215,7 @@ var BUILD = {
     var k = todayKey();
     if (k < INSURANCE.firstDay || k > INSURANCE.lastDay) return null;
     var m = k < INSURANCE.newYear ? INSURANCE.before : INSURANCE.after;
-    return { cls: 'navy', html: '<div class="eyebrow">Insurance reminder</div><div class="grow"><div class="big">' + esc(m.h) + '</div><p class="ask">' + esc(m.p) + '</p></div>' };
+    return { cls: 'navy', html: '<div class="eyebrow">Insurance reminder</div><div class="grow remind"><div><div class="big">' + esc(m.h) + '</div><p class="ask">' + esc(m.p) + '</p></div><img src="insurance-card.svg" alt=""></div>' };
   },
   news: function () {
     var n = DATA.news;
